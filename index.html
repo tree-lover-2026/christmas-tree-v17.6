@@ -93,6 +93,9 @@
         bottom: 52px;
         transform: translateX(-50%);
         display: flex;
+        flex-wrap: nowrap;
+        width: max-content;
+        max-width: calc(100vw - 24px);
         gap: 8px;
         pointer-events: auto;
         opacity: 0;
@@ -109,6 +112,8 @@
         font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
         font-size: 12px;
         letter-spacing: .16em;
+        white-space: nowrap;
+        flex: 0 0 auto;
         cursor: pointer;
         backdrop-filter: blur(8px);
         transition: background .25s, border-color .25s, color .25s, transform .25s;
@@ -169,6 +174,100 @@
     @media (prefers-reduced-motion: reduce) {
         .title-wrap, .actions, .hint { animation-duration: .01s; animation-delay: 0s; }
     }
+
+    /* ---------- 摄像头手势 ---------- */
+    .gesture-panel {
+        position: fixed;
+        right: 18px;
+        bottom: 92px;
+        z-index: 30;
+        width: 176px;
+        padding: 9px;
+        border: 1px solid rgba(255, 213, 130, .22);
+        border-radius: 12px;
+        background: rgba(12, 14, 18, .80);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+        backdrop-filter: blur(12px);
+        pointer-events: auto;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity .25s ease, transform .25s ease;
+    }
+
+    .gesture-panel.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .gesture-panel.hidden { display: none; }
+
+    .gesture-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        font-size: 10px;
+        letter-spacing: .08em;
+        color: rgba(255, 233, 184, .82);
+    }
+
+    .gesture-close {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: rgba(255, 235, 195, .55);
+        font-size: 17px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 2px;
+    }
+
+    .gesture-close:hover { color: #fff3d0; }
+
+    #gesture-preview {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 7px;
+        background: #000;
+        transform: scaleX(-1);
+    }
+
+    .gesture-help {
+        margin-top: 6px;
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        font-size: 9px;
+        line-height: 1.5;
+        letter-spacing: .05em;
+        text-align: center;
+        color: rgba(255, 237, 200, .46);
+    }
+
+    #gesture-video {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .action:disabled {
+        opacity: .55;
+        cursor: wait;
+        transform: none;
+    }
+
+    @media (max-width: 520px) {
+        .gesture-panel {
+            width: 142px;
+            right: 10px;
+            bottom: 84px;
+            padding: 7px;
+        }
+        .gesture-help { font-size: 8px; }
+    }
 </style>
 </head>
 <body>
@@ -184,9 +283,20 @@
             <button class="action active" type="button" data-action="gather">聚合</button>
             <button class="action" type="button" data-action="scatter">散开</button>
             <button class="action" type="button" data-action="reset">重置</button>
+            <button class="action" type="button" id="gesture-toggle">手势</button>
         </div>
-        <p class="hint">拖动旋转 · 点击爆开 · 空格聚合</p>
+        <p class="hint">拖动旋转 · 点击爆开 · 捏合缩放 · 空格聚合</p>
     </main>
+
+    <div class="gesture-panel hidden" id="gesture-panel">
+        <div class="gesture-head">
+            <span id="gesture-status">手势</span>
+            <button class="gesture-close" id="gesture-close" type="button" aria-label="关闭手势">×</button>
+        </div>
+        <canvas id="gesture-preview" width="320" height="240"></canvas>
+        <div class="gesture-help" id="gesture-help">捏合 + 手远近缩放 · 张开散开 · 握拳聚合</div>
+    </div>
+    <video id="gesture-video" playsinline muted autoplay></video>
 
 <script>
 (() => {
@@ -218,6 +328,10 @@
     let pointerMoved = 0;
     let lastPX = 0, lastPY = 0;
     let burstFlash = 0;
+    let pinching = false;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let pinchCooldown = 0;
 
     function mulberry32(a) {
         return function () {
@@ -593,10 +707,10 @@
     /* ---------------------------------------------------------
        界面动作
        --------------------------------------------------------- */
-    function setMode(next) {
+    function setMode(next, keepZoom = false) {
         if (mode === next) return;
         mode = next;
-        targetZoom = next === 'scatter' ? .92 : 1;
+        if (!keepZoom) targetZoom = next === 'scatter' ? .92 : 1;
 
         if (next === 'scatter') {
             for (const p of particles) {
@@ -659,7 +773,7 @@
     });
 
     canvas.addEventListener('pointermove', e => {
-        if (!dragging) return;
+        if (!dragging || pinching) return;
         const dx = e.clientX - lastPX;
         const dy = e.clientY - lastPY;
         lastPX = e.clientX;
@@ -672,14 +786,47 @@
     canvas.addEventListener('pointerup', e => {
         if (!dragging) return;
         dragging = false;
+        if (performance.now() < pinchCooldown) return;
         if (pointerMoved < 7) burst();
     });
 
     canvas.addEventListener('pointercancel', () => { dragging = false; });
 
+    // 手机端的双指捏合缩放（不依赖摄像头）
+    canvas.addEventListener('touchstart', e => {
+        if (e.touches.length !== 2) return;
+        pinching = true;
+        dragging = false;
+        pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = targetZoom;
+        e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+        if (!pinching || e.touches.length !== 2) return;
+        const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (pinchStartDist > 0) {
+            targetZoom = clamp(pinchStartZoom * (dist / pinchStartDist), .55, 2.1);
+        }
+        e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+        if (e.touches.length < 2 && pinching) {
+            pinching = false;
+            pinchCooldown = performance.now() + 350;
+        }
+    }, { passive: true });
+
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        targetZoom = clamp(targetZoom - e.deltaY * .0009, .68, 1.35);
+        targetZoom = clamp(targetZoom - e.deltaY * .0009, .55, 2.1);
     }, { passive: false });
 
     window.addEventListener('keydown', e => {
@@ -692,6 +839,309 @@
         } else if (e.key === 'r' || e.key === 'R') {
             reset();
         }
+    });
+
+    /* ---------------------------------------------------------
+       摄像头手势：MediaPipe HandLandmarker
+       捏合 + 靠近/远离摄像头 = 缩放；张开手掌 = 散开；握拳 = 聚合
+       --------------------------------------------------------- */
+    const gestureBtn = document.getElementById('gesture-toggle');
+    const gesturePanel = document.getElementById('gesture-panel');
+    const gestureClose = document.getElementById('gesture-close');
+    const gestureStatusEl = document.getElementById('gesture-status');
+    const gestureHelp = document.getElementById('gesture-help');
+    const gesturePreview = document.getElementById('gesture-preview');
+    const gestureVideo = document.getElementById('gesture-video');
+    const gesturePreviewCtx = gesturePreview.getContext('2d');
+
+    const MP_VERSION = '1.3.0';
+    const MP_SOURCES = [
+        {
+            js: `https://unpkg.com/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`,
+            wasm: `https://unpkg.com/@mediapipe/tasks-vision@${MP_VERSION}/wasm`
+        },
+        {
+            js: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`,
+            wasm: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`
+        }
+    ];
+    const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+    const HAND_CONNECTIONS = [
+        [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
+        [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15],
+        [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
+    ];
+
+    let gestureRunning = false;
+    let gestureStream = null;
+    let gestureLandmarker = null;
+    let gestureRaf = 0;
+    let gestureLastDetect = 0;
+    let gestureHideTimer = 0;
+    let gestureStatusLast = '';
+    const gestureState = {
+        pinch: false,
+        startScale: 0,
+        startZoom: 1,
+        smoothScale: 0,
+        lastMidX: 0,
+        lastModeAt: 0
+    };
+
+    function setGestureStatus(text) {
+        if (text === gestureStatusLast) return;
+        gestureStatusLast = text;
+        gestureStatusEl.textContent = text;
+    }
+
+    function lmDist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function fingerExtended(lm, tip, pip) {
+        return lmDist(lm[tip], lm[0]) > lmDist(lm[pip], lm[0]) * 1.12;
+    }
+
+    function requestGestureMode(next) {
+        const now = performance.now();
+        if (mode !== next && now - gestureState.lastModeAt > 900) {
+            gestureState.lastModeAt = now;
+            setMode(next, true);
+        }
+    }
+
+    async function loadGestureModel() {
+        if (gestureLandmarker) return gestureLandmarker;
+
+        let lastError = null;
+        for (const source of MP_SOURCES) {
+            try {
+                setGestureStatus('加载手势库…');
+                const lib = await import(source.js);
+                const fileset = await lib.FilesetResolver.forVisionTasks(source.wasm);
+
+                setGestureStatus('下载手部模型…');
+                const options = {
+                    baseOptions: {
+                        modelAssetPath: HAND_MODEL,
+                        delegate: 'GPU'
+                    },
+                    runningMode: 'VIDEO',
+                    numHands: 1,
+                    minHandDetectionConfidence: .5,
+                    minHandPresenceConfidence: .5,
+                    minTrackingConfidence: .5
+                };
+
+                try {
+                    gestureLandmarker = await lib.HandLandmarker.createFromOptions(fileset, options);
+                } catch (gpuError) {
+                    options.baseOptions.delegate = 'CPU';
+                    gestureLandmarker = await lib.HandLandmarker.createFromOptions(fileset, options);
+                }
+                return gestureLandmarker;
+            } catch (err) {
+                lastError = err;
+                console.warn('手势库加载失败，尝试下一个源：', source.js, err);
+            }
+        }
+        throw lastError || new Error('手势模型加载失败');
+    }
+
+    function stopGesture(keepPanel = false) {
+        gestureRunning = false;
+        cancelAnimationFrame(gestureRaf);
+        gestureRaf = 0;
+
+        if (gestureStream) {
+            gestureStream.getTracks().forEach(track => track.stop());
+            gestureStream = null;
+        }
+        gestureVideo.pause();
+        gestureVideo.srcObject = null;
+
+        gestureBtn.classList.remove('active');
+        gestureBtn.textContent = '手势';
+        gestureBtn.disabled = false;
+
+        if (!keepPanel) {
+            gesturePanel.classList.remove('show');
+            clearTimeout(gestureHideTimer);
+            gestureHideTimer = setTimeout(() => {
+                if (!gestureRunning) gesturePanel.classList.add('hidden');
+            }, 260);
+        }
+    }
+
+    async function startGesture() {
+        if (gestureRunning) {
+            stopGesture();
+            return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            gesturePanel.classList.remove('hidden');
+            requestAnimationFrame(() => gesturePanel.classList.add('show'));
+            setGestureStatus('浏览器不支持摄像头');
+            gestureHelp.textContent = '可以继续用双指捏合或鼠标滚轮缩放';
+            return;
+        }
+
+        gestureBtn.disabled = true;
+        gestureBtn.textContent = '授权中';
+        clearTimeout(gestureHideTimer);
+        gesturePanel.classList.remove('hidden');
+        requestAnimationFrame(() => gesturePanel.classList.add('show'));
+        gestureHelp.textContent = '捏合 + 手远近缩放 · 张开散开 · 握拳聚合';
+        setGestureStatus('请求摄像头权限…');
+
+        try {
+            gestureStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: 'user',
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                },
+                audio: false
+            });
+
+            gestureVideo.srcObject = gestureStream;
+            gestureVideo.muted = true;
+            try { await gestureVideo.play(); } catch (playError) { /* 静音内联视频通常仍会播放 */ }
+
+            setGestureStatus('加载手势模型…');
+            await loadGestureModel();
+
+            gestureRunning = true;
+            gestureBtn.disabled = false;
+            gestureBtn.textContent = '手势中';
+            gestureBtn.classList.add('active');
+            setGestureStatus('等待手…');
+            gestureLastDetect = 0;
+            gestureLoop();
+        } catch (err) {
+            console.warn('手势启动失败：', err);
+            stopGesture(true);
+            gestureBtn.textContent = '手势';
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+            setGestureStatus(denied ? '摄像头未授权' : '手势启动失败');
+            gestureHelp.textContent = denied
+                ? '允许摄像头权限后再试；也可用双指捏合缩放'
+                : '请检查网络或摄像头；仍可用双指捏合 / 滚轮缩放';
+        }
+    }
+
+    function gestureLoop() {
+        if (!gestureRunning) return;
+
+        const now = performance.now();
+        if (gestureVideo.readyState >= 2 && now - gestureLastDetect > 42) {
+            gestureLastDetect = now;
+            try {
+                const result = gestureLandmarker.detectForVideo(gestureVideo, now);
+                processGesture(result);
+                drawGesturePreview(result);
+            } catch (err) {
+                console.warn('手势识别失败：', err);
+            }
+        }
+
+        gestureRaf = requestAnimationFrame(gestureLoop);
+    }
+
+    function processGesture(result) {
+        const lm = result.landmarks && result.landmarks[0];
+        if (!lm) {
+            gestureState.pinch = false;
+            gestureState.smoothScale = 0;
+            setGestureStatus('等待手…');
+            return;
+        }
+
+        const handScale = Math.max(.001, lmDist(lm[0], lm[9]));
+        gestureState.smoothScale = gestureState.smoothScale
+            ? gestureState.smoothScale * .8 + handScale * .2
+            : handScale;
+
+        const pinchRatio = lmDist(lm[4], lm[8]) / handScale;
+
+        if (pinchRatio < .55) {
+            if (!gestureState.pinch) {
+                gestureState.pinch = true;
+                gestureState.startScale = gestureState.smoothScale;
+                gestureState.startZoom = targetZoom;
+                gestureState.lastMidX = (lm[4].x + lm[8].x) / 2;
+            }
+
+            const ratio = gestureState.smoothScale / Math.max(.001, gestureState.startScale);
+            targetZoom = clamp(gestureState.startZoom * Math.pow(ratio, 1.25), .6, 2);
+            const midX = (lm[4].x + lm[8].x) / 2;
+            rotY += (midX - gestureState.lastMidX) * 2.8;
+            gestureState.lastMidX = midX;
+
+            setGestureStatus('捏合 · 移动手缩放');
+            return;
+        }
+
+        gestureState.pinch = false;
+
+        const extended = [
+            fingerExtended(lm, 8, 6),
+            fingerExtended(lm, 12, 10),
+            fingerExtended(lm, 16, 14),
+            fingerExtended(lm, 20, 18)
+        ];
+        const count = extended.filter(Boolean).length;
+
+        if (count >= 3) {
+            requestGestureMode('scatter');
+            setGestureStatus('张开手掌 · 散开');
+        } else if (count === 0) {
+            requestGestureMode('tree');
+            setGestureStatus('握拳 · 聚合');
+        } else {
+            setGestureStatus('捏合缩放 · 张开散开 · 握拳聚合');
+        }
+    }
+
+    function drawGesturePreview(result) {
+        const w = gesturePreview.width;
+        const h = gesturePreview.height;
+
+        gesturePreviewCtx.fillStyle = '#05070a';
+        gesturePreviewCtx.fillRect(0, 0, w, h);
+
+        if (gestureVideo.readyState >= 2) {
+            gesturePreviewCtx.drawImage(gestureVideo, 0, 0, w, h);
+        }
+
+        const lm = result && result.landmarks && result.landmarks[0];
+        if (!lm) return;
+
+        gesturePreviewCtx.strokeStyle = 'rgba(255, 210, 110, .85)';
+        gesturePreviewCtx.lineWidth = 2;
+        for (const [a, b] of HAND_CONNECTIONS) {
+            gesturePreviewCtx.beginPath();
+            gesturePreviewCtx.moveTo(lm[a].x * w, lm[a].y * h);
+            gesturePreviewCtx.lineTo(lm[b].x * w, lm[b].y * h);
+            gesturePreviewCtx.stroke();
+        }
+
+        gesturePreviewCtx.fillStyle = '#ffe7a8';
+        for (const point of lm) {
+            gesturePreviewCtx.beginPath();
+            gesturePreviewCtx.arc(point.x * w, point.y * h, 2.2, 0, Math.PI * 2);
+            gesturePreviewCtx.fill();
+        }
+    }
+
+    gestureBtn.addEventListener('click', () => {
+        if (gestureRunning) stopGesture();
+        else startGesture();
+    });
+    gestureClose.addEventListener('click', () => stopGesture());
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && gestureRunning) stopGesture();
     });
 
     /* ---------------------------------------------------------

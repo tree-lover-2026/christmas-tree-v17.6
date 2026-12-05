@@ -1,0 +1,89 @@
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>圣诞快乐</title><meta property="og:title" content="🎄 A Christmas tree for you · 送你一棵圣诞树"><meta property="og:description" content="Tap to open · 点开看看"><meta property="og:image" content="https://tree.xqinotes.com/og.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#w{position:fixed;inset:0}#c{width:100%;height:100%;display:block;touch-action:none}
+#hint{position:fixed;left:0;right:0;bottom:calc(14vh + env(safe-area-inset-bottom));text-align:center;font:300 14px/1.6 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;letter-spacing:.5em;text-indent:.5em;color:rgba(255,236,244,0);transition:color 1.2s;pointer-events:none;text-shadow:0 0 14px rgba(255,170,210,.7);z-index:4}
+#hint.on{color:rgba(255,236,244,.82);animation:br 2.6s ease-in-out infinite}@keyframes br{50%{opacity:.4}}
+.rb{position:fixed;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(20,14,22,.3);color:rgba(255,240,246,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:5;padding:0}
+.rb.show{opacity:1;pointer-events:auto}.rb svg{width:18px;height:18px}
+#rp{bottom:calc(16px + env(safe-area-inset-bottom))}#sd{top:calc(14px + env(safe-area-inset-top))}#sd.off{opacity:.45}
+.wm{position:fixed;inset:-20%;display:flex;flex-wrap:wrap;gap:9vh 12vw;transform:rotate(-24deg);pointer-events:none;z-index:6;align-content:center;justify-content:center}
+.wm span{font:500 15px/1 -apple-system,"PingFang SC",sans-serif;color:rgba(255,255,255,.2);letter-spacing:.2em;white-space:nowrap}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#f4d6e4;font:15px/1.9 -apple-system,"PingFang SC",sans-serif;text-align:center;padding:28px;z-index:9}
+</style>
+<style id="xc-css">
+.xc{--xa:1;position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"Roboto Mono","Courier New",monospace;z-index:2;-webkit-font-smoothing:antialiased;font-variant-ligatures:none}
+.xc pre{margin:0;white-space:pre;font:inherit;will-change:transform}
+.xc .ln{display:inline-block;width:2.6em;text-align:right;margin-right:1.3em;color:rgba(255,255,255,.26);font-style:normal}
+.xc .cur{display:inline-block;width:.12em;height:1.15em;margin-left:.05em;background:#fff;vertical-align:-.2em;animation:xcb .9s steps(1) infinite}
+@keyframes xcb{50%{opacity:0}}
+/* 所有尺寸都按"设计稿像素"写，再整体缩放到画面大小：预览小窗和导出的成品看到的是同一个比例（不能用 vmin，那是浏览器窗口的，不是画面的） */
+.xc-z{position:absolute;left:0;top:0;transform-origin:0 0}
+/* VS Code 整窗：铺满整个画面，四边是窗口的标题栏 / 活动栏 / 状态栏，中间透明，小字靠左 */
+.xc-ed{position:absolute;inset:0;font-size:14px;line-height:19px;color:#d4d4d4}
+.xc-ed .k{color:#569cd6}.xc-ed .c2{color:#c586c0}.xc-ed .f{color:#dcdcaa}.xc-ed .v{color:#9cdcfe}.xc-ed .n{color:#b5cea8}.xc-ed .s{color:#ce9178}.xc-ed .c{color:#6a9955}
+.xc-ed .ui,.xc-ed .side{opacity:min(1,var(--xa))}
+.xc-ed .ui{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap}
+.xc-ed .menu{position:absolute;left:0;right:0;top:0;height:35px;display:flex;align-items:center;gap:17px;padding-left:13px;background:rgba(22,22,24,.66);color:rgba(255,255,255,.6);font-size:13px}
+.xc-ed .menu i{width:18px;height:18px;margin-right:5px;background:#2f8fe6;clip-path:polygon(0 30%,70% 0,100% 12%,100% 88%,70% 100%,0 70%,22% 50%);flex:none}
+.xc-ed .menu .q{position:absolute;left:50%;top:6px;width:30%;height:22px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.13);border-radius:6px;background:rgba(255,255,255,.045);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,.46)}
+.xc-ed .menu .w{margin-left:auto;display:flex;gap:34px;padding-right:20px;color:rgba(255,255,255,.55)}
+.xc-ed .side{position:absolute;left:0;top:35px;bottom:22px;width:48px;background:rgba(22,22,24,.5);display:flex;flex-direction:column;align-items:center;gap:24px;padding:12px 0}
+.xc-ed .side:before{content:"";position:absolute;left:0;top:4px;width:2px;height:40px;background:#2f8fe6}
+.xc-ed .side svg{width:24px;height:24px;fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;flex:none}.xc-ed .side svg:first-child{stroke:rgba(255,255,255,.92)}.xc-ed .side .sp{flex:1}
+.xc-ed .tabs{position:absolute;left:48px;right:0;top:35px;height:35px;display:flex;align-items:stretch;background:rgba(22,22,24,.42);color:rgba(255,255,255,.48);font-size:13px}
+.xc-ed .tabs span{padding:0 20px 0 12px;display:flex;align-items:center;gap:7px;border-right:1px solid rgba(255,255,255,.05)}
+.xc-ed .tabs span:before{content:"JS";font-size:9px;font-weight:700;color:#e8d44d}
+.xc-ed .tabs span.on{background:rgba(34,34,38,.5);color:rgba(255,255,255,.92);box-shadow:inset 0 1px 0 #2f8fe6;padding-right:10px}.xc-ed .tabs span.on:before{content:"<>";color:#e37933;font-size:11px}.xc-ed .tabs span.on:after{content:"×";margin-left:12px;font-size:15px;color:rgba(255,255,255,.6)}
+.xc-ed .crumb{position:absolute;left:48px;right:0;top:70px;height:22px;padding-left:17px;display:flex;align-items:center;color:rgba(255,255,255,.38);font-size:12.5px}
+.xc-ed .body{position:absolute;left:48px;top:96px;bottom:22px;right:0;overflow:hidden;opacity:calc(.66*var(--xa));-webkit-mask-image:linear-gradient(90deg,#000 26%,rgba(0,0,0,.4) 40%,transparent 52%);mask-image:linear-gradient(90deg,#000 26%,rgba(0,0,0,.4) 40%,transparent 52%)}
+.xc-ed .ln{width:48px;margin-right:24px;color:rgba(255,255,255,.24)}
+.xc-ed .mini{position:absolute;right:14px;top:98px;width:92px;height:236px;opacity:calc(.32*var(--xa));background:repeating-linear-gradient(180deg,rgba(130,170,255,.55) 0 2px,transparent 2px 4px,rgba(220,220,170,.5) 4px 6px,transparent 6px 12px,rgba(200,140,190,.5) 12px 14px,transparent 14px 17px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,rgba(0,0,0,.5) 55%,transparent 96%),linear-gradient(180deg,#000 70%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 12%,rgba(0,0,0,.5) 55%,transparent 96%),linear-gradient(180deg,#000 70%,transparent);mask-composite:intersect}
+.xc-ed .bar{position:absolute;left:0;right:0;bottom:0;height:22px;background:rgba(22,22,24,.66);color:rgba(255,255,255,.6);display:flex;align-items:center;gap:17px;padding:0 10px;font-size:12px}
+.xc-ed .bar u{text-decoration:none;background:#2f8fe6;color:#fff;padding:0 9px;margin-left:-10px;height:100%;display:flex;align-items:center}.xc-ed .bar em{margin-left:auto;font-style:normal;display:flex;gap:19px}
+/* 整屏 Python */
+.xc-ide{position:absolute;inset:0;opacity:calc(.48*var(--xa));font-size:14px;line-height:1.72;color:#bcbec4;-webkit-mask-image:linear-gradient(90deg,#000 34%,rgba(0,0,0,.45) 58%,rgba(0,0,0,.12) 82%);mask-image:linear-gradient(90deg,#000 34%,rgba(0,0,0,.45) 58%,rgba(0,0,0,.12) 82%)}
+.xc-ide .k{color:#cf8e6d}.xc-ide .c2{color:#cf8e6d}.xc-ide .f{color:#56a8f5}.xc-ide .v{color:#bcbec4}.xc-ide .n{color:#2aacb8}.xc-ide .s{color:#6aab73}.xc-ide .c{color:#7a7e85;font-style:normal}.xc-ide .h{color:#868a91;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:.86em}
+.xc-ide .ln{display:none}
+.xc-ide .body{position:absolute;left:1.6em;right:0;top:1.9em;bottom:0;overflow:hidden}
+.xc-ide .stick{position:absolute;left:0;right:0;top:0;height:1.9em;padding-left:1.6em;display:flex;align-items:center;background:linear-gradient(180deg,rgba(18,19,22,.9),rgba(18,19,22,.55));border-top:.16em solid transparent;border-image:linear-gradient(90deg,#3574f0 0,#3574f0 3.2em,transparent 3.2em) 1;white-space:pre}
+/* 左侧一列暗淡小字 */
+.xc-st{position:absolute;left:1.6%;top:0;bottom:0;width:44%;font-size:14px;line-height:1.74;opacity:calc(.6*var(--xa));color:rgba(196,208,232,.67);-webkit-mask-image:linear-gradient(180deg,transparent 2%,#000 12%,#000 82%,transparent 98%);mask-image:linear-gradient(180deg,transparent 2%,#000 12%,#000 82%,transparent 98%)}
+.xc-st .k,.xc-st .c2{color:rgba(150,190,255,.92)}.xc-st .f{color:rgba(225,232,250,1)}.xc-st .s{color:rgba(232,200,154,.83)}.xc-st .n{color:rgba(201,168,255,.83)}.xc-st .c{color:rgba(255,255,255,.4)}.xc-st .ln{color:rgba(255,255,255,.27);width:2.2em;margin-right:1em}
+.xc-st .body{position:absolute;inset:0;overflow:hidden}.xc-st .cur{background:#fff}
+/* 左上角 noel.js */
+.xc-typed{position:absolute;left:2.4%;top:3.4%;font-size:14px;line-height:1.75;opacity:calc(.6*var(--xa));color:rgba(255,255,255,.93);max-width:46%}
+.xc-typed .k,.xc-typed .c2{color:var(--xk)}.xc-typed .s{color:#e8c89a}.xc-typed .c{color:rgba(255,255,255,.57);font-style:italic}.xc-typed .f{color:var(--xf)}.xc-typed .n{color:#c9a8ff}
+.xc-typed .hd{color:#fff;padding-bottom:.5em;margin-bottom:.6em;border-bottom:1px solid rgba(255,255,255,.23);width:15em;letter-spacing:.04em}
+.xc-typed .ln{width:1.6em;margin-right:1em;color:rgba(255,255,255,.33)}.xc-typed .cur{width:.55em;background:var(--xf)}
+.xc.pt .xc-ed .body{-webkit-mask-image:linear-gradient(90deg,#000 56%,rgba(0,0,0,.35) 80%,transparent 97%);mask-image:linear-gradient(90deg,#000 56%,rgba(0,0,0,.35) 80%,transparent 97%);opacity:calc(.56*var(--xa))}.xc.pt .xc-ed .menu span:nth-of-type(n+6),.xc.pt .xc-ed .q,.xc.pt .xc-ed .w,.xc.pt .xc-ed .mini{display:none}
+.xc.pt .xc-ide{-webkit-mask-image:linear-gradient(90deg,#000 50%,rgba(0,0,0,.25) 92%);mask-image:linear-gradient(90deg,#000 50%,rgba(0,0,0,.25) 92%);opacity:calc(.72*var(--xa))}.xc.pt .xc-st{width:62%}
+</style><link rel="stylesheet" href="fonts/imperial.css"><link rel="stylesheet" href="fonts/mashan.css">  <link rel="stylesheet" href="overrides.css">
+</head>
+<body>
+<div id="w"><canvas id="c" data-engine="three.js r187" width="689" height="443"></canvas><div class="xc" style="--xk: #ff9ec8; --xf: #ffb8d2; --xa: 1.000;"><div class="xc-z" style="transform: scale(0.5578); width: 2241.1px; height: 1443.3px;"><div class="xc-ed"><div class="menu ui"><i></i><span>文件(F)</span><span>编辑(E)</span><span>选择(S)</span><span>查看(V)</span><span>转到(G)</span><span>运行(R)</span><span>终端(T)</span><span>帮助(H)</span><b class="q">⌕ christmas</b><b class="w"><span>─</span><span>☐</span><span>✕</span></b></div><div class="tabs ui"><span class="on">圣诞树.html</span><span>particles.js</span><span>engine.js</span></div><div class="crumb ui">christmas › 圣诞树.html › html › body › script</div><div class="side"><svg viewBox="0 0 24 24"><path d="M9 3h7l4 4v11H9z"></path><path d="M16 3v4h4M9 7H5v14h10v-3"></path></svg><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"></circle><path d="M14.5 14.5 21 21"></path></svg><svg viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.4"></circle><circle cx="7" cy="19" r="2.4"></circle><circle cx="17" cy="9" r="2.4"></circle><path d="M7 7.4v9.2M17 11.4c0 4.4-10 1.6-10 5.2"></path></svg><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"></path></svg><svg viewBox="0 0 24 24"><path d="M4 10h6v6H4zM10 16h6v-6M4 16v4h6M10 20h6v-4M14 4h6v6h-6z"></path></svg><i class="sp"></i><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"></circle><path d="M4.5 20c1.2-4 4-5.4 7.5-5.4s6.3 1.4 7.5 5.4"></path></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="8" stroke-dasharray="3.2 3.08"></circle></svg></div><div class="body"><pre style="transform: translateY(0px);"><span class="ln">1</span><span class="cur"></span></pre></div><div class="mini"></div><div class="bar ui"><u>⎇ main*</u><span>ⓧ 0 ⚠ 0</span><em><span class="pos">行 1，列 1</span><span>空格: 2</span><span>UTF-8</span><span>CRLF</span><span>JavaScript</span></em></div></div></div></div></div>
+<div id="hint" class="on">轻点礼物</div>
+<button class="rb show" id="sd" aria-label="声音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg></button>
+<button class="rb" id="rp" aria-label="重播"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg></button>
+<div id="err">这棵树需要用新一点的浏览器打开。<br>请换成手机自带浏览器、Chrome 或 Safari 再试一次。</div>
+
+
+
+
+
+
+
+
+<script src="engine.min.js"></script>
+<script src="util.js"></script>
+<script src="loader.js"></script>
+<script src="i18n.js"></script>
+<script src="config.js"></script>
+<script src="start.js"></script>
+<script type="module" src="gesture.js"></script>
+</body></html>
